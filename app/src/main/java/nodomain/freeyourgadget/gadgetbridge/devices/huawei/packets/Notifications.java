@@ -212,6 +212,17 @@ public class Notifications {
                         .getObject(0x82)
                         .getObject(0x90);
                 for (HuaweiTLV subContainer : container.getObjects(0x91)) {
+                    if (!subContainer.contains(0x12)) {
+                        // Some ODM watches (e.g. Honor Choice Watch 2i / KCH-WB01)
+                        // omit the 0x12 type tag and only report a length in 0x14.
+                        // Treat it as the content length constraint instead of
+                        // throwing, which would abort initialization.
+                        if (subContainer.contains(0x14)) {
+                            putByteBuffer(constraints, NotificationConstraintsType.contentFormat, new byte[]{0x02});
+                            putByteBuffer(constraints, NotificationConstraintsType.contentLength, subContainer.getBytes(0x14));
+                        }
+                        continue;
+                    }
                     if (subContainer.getByte(0x12) == 0x01) {
                         putByteBuffer(constraints, NotificationConstraintsType.contentFormat, new byte[]{0x02}); //Always 0x02 even if gadget report 0x03
                         putByteBuffer(constraints, NotificationConstraintsType.contentLength, subContainer.getBytes(0x14));
